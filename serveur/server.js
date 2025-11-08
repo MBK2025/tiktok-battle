@@ -12,6 +12,7 @@ app.use(bodyParser.json());
 // In-memory rooms
 const rooms = {};
 
+// Root route
 app.get("/", (req, res) => {
   res.send("TikTok Battle Server is running!");
 });
@@ -27,6 +28,10 @@ app.post("/api/rooms", (req, res) => {
     endTime: null,
     running: false,
   };
+
+  // Crée un namespace dynamique pour la room
+  createRoomNamespace(roomId);
+
   res.json({ ok: true });
 });
 
@@ -43,6 +48,7 @@ app.post("/api/rooms/:roomId/start", (req, res) => {
   const interval = setInterval(() => {
     const remaining = Math.max(0, Math.ceil((room.endTime - Date.now()) / 1000));
     io.of(`/room-${roomId}`).emit("timer", { remaining });
+
     if (remaining <= 0) {
       clearInterval(interval);
       room.running = false;
@@ -75,10 +81,14 @@ app.post("/webhook/tiktok", (req, res) => {
   res.json({ ok: true });
 });
 
-// Socket.io
-io.of(/^\\/room-\\w+$/).on("connection", (socket) => {
-  console.log("Client connected to", socket.nsp.name);
-});
+// Fonction pour créer un namespace dynamique par room
+function createRoomNamespace(roomId) {
+  const nsp = io.of(`/room-${roomId}`);
+  nsp.on("connection", (socket) => {
+    console.log("Client connecté à /room-" + roomId);
+  });
+}
 
+// Port
 const PORT = process.env.PORT || 4000;
 server.listen(PORT, () => console.log(`Server running on port ${PORT}`));
